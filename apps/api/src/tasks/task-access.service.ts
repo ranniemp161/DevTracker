@@ -1,7 +1,7 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { and, eq, isNull, tasks, type Database } from '@devtrack/database';
+import { Inject, Injectable } from '@nestjs/common';
+import { tasks, type Database } from '@devtrack/database';
+import { findTaskAccess } from '@devtrack/server-core';
 import { AppException } from '../common/errors/app.exception';
-import { isUuid } from '../common/pipes/uuid-param.pipe';
 import { DATABASE } from '../database/database.module';
 import {
   ProjectAccessService,
@@ -24,22 +24,11 @@ export class TaskAccessService {
     taskId: string,
     options: ProjectAccessOptions = {},
   ): Promise<{ task: TaskRow; access: ProjectAccess }> {
-    if (!isUuid(taskId)) throw taskNotFound();
-    const [task] = await this.db
-      .select()
-      .from(tasks)
-      .where(and(eq(tasks.id, taskId), isNull(tasks.deletedAt)))
-      .limit(1);
-    if (!task) throw taskNotFound();
-    try {
-      return { task, access: await this.projects.require(userId, task.projectId, options) };
-    } catch (err) {
-      // Outsiders must not learn that the task exists.
-      if (err instanceof AppException && err.getStatus() === HttpStatus.NOT_FOUND) {
-        throw taskNotFound();
-      }
-      throw err;
-    }
+    // One query for the task and its project's access. Outsiders get the same 404 as for a
+    // task that doesn't exist, so they can't learn that it does.
+    const row = await findTaskAccess(this.db, userId, taskId);
+    if (!row) throw taskNotFound();
+    return { task: row.task, access: this.projects.authorize(row.access, options) };
   }
 }
 

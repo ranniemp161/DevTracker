@@ -62,8 +62,15 @@ export class ProjectAccessService {
     executor: Executor = this.db,
   ): Promise<ProjectAccess> {
     const row = await findProjectAccess(executor, userId, projectId);
-
     if (!row) throw notFound();
+    return this.authorize(row, options);
+  }
+
+  /**
+   * Applies `options` to access already found by `findProjectAccess` or `findTaskAccess`:
+   * 403 for a missing role, 409 PROJECT_ARCHIVED for a change to an archived project.
+   */
+  authorize(row: ProjectAccess, options: ProjectAccessOptions = {}): ProjectAccess {
     const { canManage, isWorkspaceAdmin, canTriage, internalTriageInEffect, mustPropose } = row;
     if (options.admin && !isWorkspaceAdmin) {
       throw AppException.forbidden('You need to be a workspace admin to do this.');
