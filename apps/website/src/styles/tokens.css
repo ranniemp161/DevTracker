@@ -438,7 +438,9 @@ html {
   background: var(--dt-bg);
 }
 :where(button, a, input, select, textarea):focus-visible {
-  outline: none;
+  /* Transparent until Windows High Contrast drops the shadow and paints it in a system colour. */
+  outline: 2px solid transparent;
+  outline-offset: 2px;
   box-shadow: var(--dt-focus-ring);
 }
 :where(code, kbd, .dt-mono) {
@@ -558,4 +560,5 @@ html {
   --shadow-card: var(--dt-shadow-xs);
   --shadow-raised: var(--dt-shadow-md);
   --shadow-overlay: var(--dt-shadow-lg);
+  --shadow-focus: var(--dt-focus-ring);
 }
