@@ -1,5 +1,6 @@
-// A team member working in DevTrack: opens the board, reads tasks, comments and chat, and
-// now and then moves a task, comments or sends a message. Think time between pages.
+// A team member working in DevTrack: opens the board, opens a task (the same requests as the
+// task page), reads chat, and now and then moves a task, comments or sends a message. Think
+// time between pages.
 //
 //   k6 run loadtest/k6/api.js                         smoke (2 VUs, 30 s)
 //   k6 run -e PROFILE=load -e VUS=50 loadtest/k6/api.js
@@ -27,6 +28,18 @@ function get(path, name, headers) {
   const res = http.get(`${API}${path}`, { headers, tags: { name: `GET ${name}`, kind: 'read' } });
   check(res, { [`GET ${name} 200`]: (r) => r.status === 200 });
   return res;
+}
+
+/** Parallel GETs, like the sections of a page that each load their own data. */
+function getAll(headers, requests) {
+  const responses = http.batch(
+    requests.map(([path, name]) => ({
+      method: 'GET',
+      url: `${API}${path}`,
+      params: { headers, tags: { name: `GET ${name}`, kind: 'read' } },
+    })),
+  );
+  responses.forEach((res, i) => check(res, { [`GET ${requests[i][1]} 200`]: (r) => r.status === 200 }));
 }
 
 function write(method, path, name, body, headers) {
@@ -59,9 +72,20 @@ export default function () {
 
   const task = pick(user.taskIds);
   group('open task', () => {
+    // As the task page does: the task first, then every section in parallel.
     get(`/tasks/${task}`, '/tasks/:id', headers);
-    get(`/tasks/${task}/comments`, '/tasks/:id/comments', headers);
-    get(`/tasks/${task}/timeline`, '/tasks/:id/timeline', headers);
+    getAll(headers, [
+      [`/tasks/${task}/timeline?kind=all&limit=50`, '/tasks/:id/timeline'],
+      [`/tasks/${task}/checklist`, '/tasks/:id/checklist'],
+      [`/tasks/${task}/relations`, '/tasks/:id/relations'],
+      [`/tasks/${task}/attachments`, '/tasks/:id/attachments'],
+      [`/tasks/${task}/time-entries`, '/tasks/:id/time-entries'],
+      [`/tasks/${task}/time-in-status`, '/tasks/:id/time-in-status'],
+      [`/tasks/${task}/done-prompts`, '/tasks/:id/done-prompts'],
+      [`/tasks/${task}/pull-requests`, '/tasks/:id/pull-requests'],
+      [`/projects/${project}/milestones`, '/projects/:id/milestones'],
+      [`/workspaces/${ws}/labels`, '/workspaces/:id/labels'],
+    ]);
   });
   sleep(1 + Math.random() * 2);
 
