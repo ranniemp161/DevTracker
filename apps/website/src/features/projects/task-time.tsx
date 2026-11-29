@@ -3,6 +3,7 @@
 import type { TaskStatus, TaskTimeInStatus } from '@devtrack/types';
 import { PanelSection, Skeleton, StatusDot } from '@/components/ui';
 import { useApiQuery } from '@/lib/use-api-query';
+import { taskPaths } from './task-page';
 import { formatDuration, TASK_STATUS_LABEL } from './labels';
 
 /**
@@ -10,9 +11,7 @@ import { formatDuration, TASK_STATUS_LABEL } from './labels';
  * The parent re-mounts this when the task changes, which re-fetches it.
  */
 export function TaskTime({ taskId, status }: { taskId: string; status: TaskStatus }) {
-  const { data, error } = useApiQuery<{ time: TaskTimeInStatus }>(
-    `/tasks/${taskId}/time-in-status`,
-  );
+  const { data, error } = useApiQuery<{ time: TaskTimeInStatus }>(taskPaths.timeInStatus(taskId));
 
   return (
     <PanelSection title="Time in status">

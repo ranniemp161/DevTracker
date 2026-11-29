@@ -7,6 +7,7 @@ import { Button } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useRealtimeRefresh } from '@/lib/realtime';
 import { useApiQuery } from '@/lib/use-api-query';
+import { taskPaths } from './task-page';
 import { useProject } from './project-context';
 
 /**
@@ -24,7 +25,7 @@ export function TaskDonePromptBanner({
   onChanged: () => void;
 }) {
   const { readOnly } = useProject();
-  const path = `/tasks/${taskId}/done-prompts`;
+  const path = taskPaths.donePrompts(taskId);
   const query = useApiQuery<{ prompts: TaskDonePrompt[] }>(readOnly ? null : path);
   useRealtimeRefresh(
     (e) =>

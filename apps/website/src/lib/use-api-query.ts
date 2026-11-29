@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import type { ApiError } from './api';
-import { fetchIntoCache, readCache, revalidate, subscribeCache } from './api-cache';
+import { fetchIntoCache, readCache, revalidate, subscribeCache, type Loader } from './api-cache';
 
 export interface QueryState<T> {
   data: T | undefined;
@@ -18,8 +18,19 @@ const noop = () => undefined;
 /**
  * Fetches `path` from the API (pass `null` to skip). Stale-while-revalidate: data cached
  * for the path shows at once and is refreshed in the background. No retries.
+ *
+ * `load` replaces the request when the screen mounts, e.g. to fetch the whole task page at once
+ * (decision 0034). `reload` always fetches `path` itself.
  */
-export function useApiQuery<T>(path: string | null): QueryState<T> {
+export function useApiQuery<T>(
+  path: string | null,
+  options: { load?: Loader } = {},
+): QueryState<T> {
+  // Used when the path changes; a new loader alone is no reason to fetch again.
+  const load = useRef(options.load);
+  useEffect(() => {
+    load.current = options.load;
+  });
   const subscribe = useCallback(
     (onChange: () => void) => (path === null ? noop : subscribeCache(path, onChange)),
     [path],
@@ -31,7 +42,7 @@ export function useApiQuery<T>(path: string | null): QueryState<T> {
   );
 
   useEffect(() => {
-    if (path !== null) revalidate(path);
+    if (path !== null) revalidate(path, load.current);
   }, [path]);
 
   const reload = useCallback(() => {

@@ -8,11 +8,12 @@ import { PaperclipIcon, SpinnerIcon } from '@/components/icons';
 import { Skeleton } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useApiQuery } from '@/lib/use-api-query';
+import { taskPaths } from './task-page';
 import { AttachmentGrid } from './attachment-grid';
 import { useProject } from './project-context';
 
 export function TaskAttachments({ taskId }: { taskId: string }) {
-  return <Attachments path={`/tasks/${taskId}/attachments`} collapseWhenEmpty />;
+  return <Attachments path={taskPaths.attachments(taskId)} collapseWhenEmpty />;
 }
 
 /**

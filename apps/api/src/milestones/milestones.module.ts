@@ -13,6 +13,6 @@ import { MilestonesService } from './milestones.service';
   imports: [ClientUpdatesModule, ProjectsModule, RateLimitModule, WorkspacesModule],
   controllers: [MilestonesController, MilestoneAttachmentsController],
   providers: [MilestonesService, MilestoneReadinessService, MilestoneAttachmentsService],
-  exports: [MilestoneReadinessService],
+  exports: [MilestoneReadinessService, MilestonesService],
 })
 export class MilestonesModule {}

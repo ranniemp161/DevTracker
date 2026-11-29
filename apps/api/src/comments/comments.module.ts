@@ -9,5 +9,6 @@ import { CommentsService } from './comments.service';
   imports: [TasksModule, ProjectsModule, RateLimitModule],
   controllers: [CommentsController],
   providers: [CommentsService],
+  exports: [CommentsService],
 })
 export class CommentsModule {}

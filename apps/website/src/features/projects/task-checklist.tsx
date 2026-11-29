@@ -8,6 +8,7 @@ import { Avatar, Skeleton } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useRealtimeRefresh } from '@/lib/realtime';
 import { useApiQuery } from '@/lib/use-api-query';
+import { taskPaths } from './task-page';
 import { useSession } from '../session/session-context';
 import { useProject } from './project-context';
 import { rowMenuTrigger } from './property-styles';
@@ -23,7 +24,7 @@ export function TaskChecklist({ taskId, onChanged }: { taskId: string; onChanged
   const { readOnly } = useProject();
   const { user } = useSession();
   const headingId = useId();
-  const path = `/tasks/${taskId}/checklist`;
+  const path = taskPaths.checklist(taskId);
   const query = useApiQuery<{ items: TaskChecklistItem[] }>(path);
   useRealtimeRefresh(
     (e) =>

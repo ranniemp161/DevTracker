@@ -25,6 +25,7 @@ import { ProjectsModule } from './projects/projects.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { SearchModule } from './search/search.module';
 import { TasksModule } from './tasks/tasks.module';
+import { TaskPageModule } from './task-page/task-page.module';
 import { TimeEntriesModule } from './time-entries/time-entries.module';
 import { WorkspacesModule } from './workspaces/workspaces.module';
 
@@ -44,6 +45,7 @@ import { WorkspacesModule } from './workspaces/workspaces.module';
     LabelsModule,
     MilestonesModule,
     CommentsModule,
+    TaskPageModule,
     ChatModule,
     RequestsModule,
     ActivityModule,

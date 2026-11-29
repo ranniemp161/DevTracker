@@ -45,6 +45,8 @@ import { TasksService } from './tasks.service';
     TaskStatusAutomation,
     TaskDonePrompts,
     TaskAttachmentsService,
+    TaskChecklistService,
+    TaskRelationsService,
   ],
 })
 export class TasksModule {}

@@ -8,6 +8,7 @@ import { PlusIcon, TagIcon, XIcon } from '@/components/icons';
 import { Menu, MenuItem } from '@/components/menu';
 import { api, ApiError } from '@/lib/api';
 import { useApiQuery } from '@/lib/use-api-query';
+import { taskPaths } from './task-page';
 import { LABEL_COLORS, LabelChip } from './label-chip';
 import { useProject } from './project-context';
 import { chipTrigger } from './property-styles';
@@ -15,7 +16,7 @@ import { chipTrigger } from './property-styles';
 /** Labels row on the task page: attach/detach workspace labels, or create one inline. */
 export function TaskLabels({ task, onChanged }: { task: Task; onChanged: () => void }) {
   const { project, readOnly } = useProject();
-  const all = useApiQuery<Label[]>(`/workspaces/${project.workspaceId}/labels`);
+  const all = useApiQuery<Label[]>(taskPaths.labels(project.workspaceId));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState(false);

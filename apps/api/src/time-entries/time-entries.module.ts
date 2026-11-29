@@ -8,5 +8,6 @@ import { TimeEntriesService } from './time-entries.service';
   imports: [TasksModule, ProjectsModule],
   controllers: [TimeEntriesController],
   providers: [TimeEntriesService],
+  exports: [TimeEntriesService],
 })
 export class TimeEntriesModule {}
