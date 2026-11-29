@@ -50,6 +50,7 @@ export function LoginForm() {
         <Field
           label="Email"
           name="email"
+          required
           type="email"
           autoComplete="email"
           value={form.values.email}
@@ -59,6 +60,7 @@ export function LoginForm() {
         <Field
           label="Password"
           name="password"
+          required
           type="password"
           autoComplete="current-password"
           value={form.values.password}

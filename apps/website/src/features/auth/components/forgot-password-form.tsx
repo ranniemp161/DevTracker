@@ -35,6 +35,7 @@ export function ForgotPasswordForm() {
           <Field
             label="Email"
             name="email"
+            required
             type="email"
             autoComplete="email"
             value={form.values.email}

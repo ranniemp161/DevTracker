@@ -43,6 +43,7 @@ export function RegisterForm() {
         <Field
           label="Email"
           name="email"
+          required
           type="email"
           autoComplete="email"
           value={form.values.email}
@@ -52,6 +53,7 @@ export function RegisterForm() {
         <Field
           label="Username"
           name="username"
+          required
           autoComplete="username"
           value={form.values.username}
           onChange={form.onChange}
@@ -61,6 +63,7 @@ export function RegisterForm() {
         <Field
           label="Password"
           name="password"
+          required
           type="password"
           autoComplete="new-password"
           value={form.values.password}

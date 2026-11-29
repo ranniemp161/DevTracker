@@ -274,7 +274,7 @@ export function ChatMessageItem({
               rows={2}
               value={editBody}
               onChange={(e) => setEditBody(e.target.value)}
-              className="w-full rounded border border-line-control p-2 text-sm outline-none focus:border-fg"
+              className="w-full rounded border border-line-control p-2 text-sm focus:border-fg"
             />
             {editError ? <p className="text-xs text-danger">{editError}</p> : null}
             <div className="flex items-center gap-2">

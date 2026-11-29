@@ -49,7 +49,7 @@ function ChatGithubCard() {
   const { project, reload } = useProject();
   const [selected, setSelected] = useState<ChatGithubEvent[]>(project.chatGithubEvents ?? []);
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | { error: string }>('idle');
-  const dirty = [...selected].sort().join() !== [...(project.chatGithubEvents ?? [])].sort().join();
+  const dirty = selected.toSorted().join() !== (project.chatGithubEvents ?? []).toSorted().join();
 
   async function save() {
     setState('saving');

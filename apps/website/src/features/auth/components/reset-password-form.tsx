@@ -45,6 +45,7 @@ export function ResetPasswordForm() {
           <Field
             label="New password"
             name="password"
+            required
             type="password"
             autoComplete="new-password"
             value={form.values.password}

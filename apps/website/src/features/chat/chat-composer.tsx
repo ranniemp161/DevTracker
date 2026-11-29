@@ -195,7 +195,7 @@ export function ChatComposer({ projectId, members, readOnly, onSend, sending }: 
   }
 
   return (
-    <div className="relative rounded-panel border border-line-control bg-surface p-3 shadow-card focus-within:border-primary">
+    <div className="relative rounded-panel border border-line-control bg-surface p-3 shadow-card focus-within:border-primary focus-within:shadow-focus focus-within:outline-hidden">
       {/* Mention autocomplete dropdown */}
       {mentionQuery !== null && filteredMembers.length > 0 ? (
         <div
