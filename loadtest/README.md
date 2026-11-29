@@ -66,8 +66,8 @@ pnpm loadtest reset   # stop containers and delete all local data
 ## Scripts
 
 - **`k6/api.js`**: a team member's session: opens the board (me, workspaces, project, tasks,
-  unread counts), opens a task (detail, comments, timeline), sometimes changes a status (30%),
-  comments (10%) or uses chat. Thresholds: under 1% errors, p95 under 500 ms (reads 400 ms,
+  unread counts), opens a task as the task page does (the task, then its ten sections in
+  parallel), sometimes changes a status (30%), comments (10%) or uses chat. Thresholds: under 1% errors, p95 under 500 ms (reads 400 ms,
   writes 800 ms).
 - **`k6/realtime.js`**: Socket.IO over a raw WebSocket: ticket, connect, join the project and
   workspace rooms, answer pings, count events. Threshold: ready in under 1 s at p95.
