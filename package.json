@@ -14,7 +14,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @devtrack/database db:generate",
-    "db:migrate": "pnpm --filter @devtrack/database db:migrate"
+    "db:migrate": "pnpm --filter @devtrack/database db:migrate",
+    "loadtest": "node loadtest/cli.mjs",
+    "loadtest:test": "node --test loadtest/"
   },
   "devDependencies": {
     "prettier": "^3.6.2",
