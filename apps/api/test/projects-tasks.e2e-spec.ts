@@ -534,4 +534,26 @@ describe('isolation (architecture §6, §16)', () => {
     }
     expect((await dev.browser.get(`/api/v1/tasks/${task}`)).body.data.task.title).toBe('A task');
   });
+
+  it('task routes: admins see every task; deleted, malformed and archived-workspace tasks 404', async () => {
+    const { owner, admin, dev, ws, project } = await setup();
+    const task = (await createTask(dev, project)).body.data.task.id;
+    const doomed = (await createTask(dev, project)).body.data.task.id;
+
+    // The admin is not on the project but sees and changes its tasks.
+    await admin.browser.get(`/api/v1/tasks/${task}`).expect(200);
+    await admin.browser.patch(`/api/v1/tasks/${task}/status`).send({ status: 'DONE' }).expect(200);
+
+    await dev.browser.delete(`/api/v1/tasks/${doomed}`).expect(204);
+    const deleted = await dev.browser.get(`/api/v1/tasks/${doomed}`);
+    expect(deleted.status).toBe(404);
+    expect(deleted.body.error.message).toBe('Task not found.');
+    // The route's UUID pipe answers first, with its own 404.
+    expect((await dev.browser.get('/api/v1/tasks/not-a-uuid')).status).toBe(404);
+
+    await owner.browser.delete(`/api/v1/workspaces/${ws}`).expect(204);
+    for (const u of [owner, admin, dev]) {
+      expect((await u.browser.get(`/api/v1/tasks/${task}`)).status).toBe(404);
+    }
+  });
 });

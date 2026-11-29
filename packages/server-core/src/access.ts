@@ -9,6 +9,7 @@ import {
   projects,
   sessions,
   sql,
+  tasks,
   users,
   type Executor,
 } from '@devtrack/database';
@@ -48,16 +49,49 @@ export function triageRules(canManage: boolean, hasLeads: boolean, internalTriag
   };
 }
 
+/** The columns `findProjectAccess` and `findTaskAccess` read to decide access. */
+const projectAccessColumns = {
+  project: projects,
+  workspaceRole: workspaceMembers.role,
+  projectMembershipId: projectMembers.id,
+  projectRole: projectMembers.role,
+  hasLeads: projectHasLeads,
+};
+
+type ProjectAccessRow = {
+  project: typeof projects.$inferSelect;
+  workspaceRole: typeof workspaceMembers.$inferSelect.role;
+  projectMembershipId: string | null;
+  projectRole: typeof projectMembers.$inferSelect.role | null;
+  hasLeads: boolean;
+};
+
+/** Workspace Owners/Admins see every project; Members only the ones they were added to. */
+function toProjectAccess(row: ProjectAccessRow) {
+  const isWorkspaceAdmin = hasAtLeastRole(row.workspaceRole, 'ADMIN');
+  if (!isWorkspaceAdmin && !row.projectMembershipId) return null;
+  // Decision record 0023 §2: a lead manages their own project, never others.
+  const canManage = isWorkspaceAdmin || row.projectRole === 'lead';
+  const { canTriage, internalTriageInEffect, mustPropose } = triageRules(
+    canManage,
+    row.hasLeads,
+    row.project.internalTriage,
+  );
+  return {
+    project: row.project,
+    workspaceRole: row.workspaceRole,
+    canManage,
+    isWorkspaceAdmin,
+    canTriage,
+    internalTriageInEffect,
+    mustPropose,
+  };
+}
+
 export async function findProjectAccess(executor: Executor, userId: string, projectId: string) {
   if (!isUuid(projectId)) return null;
   const [row] = await executor
-    .select({
-      project: projects,
-      workspaceRole: workspaceMembers.role,
-      projectMembershipId: projectMembers.id,
-      projectRole: projectMembers.role,
-      hasLeads: projectHasLeads,
-    })
+    .select(projectAccessColumns)
     .from(projects)
     .innerJoin(
       workspaces,
@@ -77,25 +111,40 @@ export async function findProjectAccess(executor: Executor, userId: string, proj
     .where(eq(projects.id, projectId))
     .limit(1);
 
+  return row ? toProjectAccess(row) : null;
+}
+
+/**
+ * A live (not deleted) task and the user's access to its project, in one query: the same rules
+ * as `findProjectAccess`, which task routes would otherwise run after loading the task.
+ */
+export async function findTaskAccess(executor: Executor, userId: string, taskId: string) {
+  if (!isUuid(taskId)) return null;
+  const [row] = await executor
+    .select({ task: tasks, ...projectAccessColumns })
+    .from(tasks)
+    .innerJoin(projects, eq(projects.id, tasks.projectId))
+    .innerJoin(
+      workspaces,
+      and(eq(workspaces.id, projects.workspaceId), isNull(workspaces.archivedAt)),
+    )
+    .innerJoin(
+      workspaceMembers,
+      and(
+        eq(workspaceMembers.workspaceId, projects.workspaceId),
+        eq(workspaceMembers.userId, userId),
+      ),
+    )
+    .leftJoin(
+      projectMembers,
+      and(eq(projectMembers.projectId, projects.id), eq(projectMembers.userId, userId)),
+    )
+    .where(and(eq(tasks.id, taskId), isNull(tasks.deletedAt)))
+    .limit(1);
+
   if (!row) return null;
-  const isWorkspaceAdmin = hasAtLeastRole(row.workspaceRole, 'ADMIN');
-  if (!isWorkspaceAdmin && !row.projectMembershipId) return null;
-  // Decision record 0023 §2: a lead manages their own project, never others.
-  const canManage = isWorkspaceAdmin || row.projectRole === 'lead';
-  const { canTriage, internalTriageInEffect, mustPropose } = triageRules(
-    canManage,
-    row.hasLeads,
-    row.project.internalTriage,
-  );
-  return {
-    project: row.project,
-    workspaceRole: row.workspaceRole,
-    canManage,
-    isWorkspaceAdmin,
-    canTriage,
-    internalTriageInEffect,
-    mustPropose,
-  };
+  const access = toProjectAccess(row);
+  return access ? { task: row.task, access } : null;
 }
 
 export async function findActiveSession(executor: Executor, sessionId: string) {
