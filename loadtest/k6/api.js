@@ -39,7 +39,9 @@ function getAll(headers, requests) {
       params: { headers, tags: { name: `GET ${name}`, kind: 'read' } },
     })),
   );
-  responses.forEach((res, i) => check(res, { [`GET ${requests[i][1]} 200`]: (r) => r.status === 200 }));
+  responses.forEach((res, i) =>
+    check(res, { [`GET ${requests[i][1]} 200`]: (r) => r.status === 200 }),
+  );
 }
 
 function write(method, path, name, body, headers) {
