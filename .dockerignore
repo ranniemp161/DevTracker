@@ -1,0 +1,23 @@
+# Secrets: the API loads a root .env when one exists, so one must never reach an image.
+.env
+.env.*
+**/.env
+**/.env.*
+
+.git
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/.vercel
+**/coverage
+*.log
+
+# Not needed to build the API.
+.codex
+.idea
+design
+Docs
+graphify-out
+infra
+loadtest

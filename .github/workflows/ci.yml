@@ -81,3 +81,67 @@ jobs:
             git status --porcelain migrations
             exit 1
           fi
+
+  api-image:
+    # The container Railway builds (decision record 0035). A broken Dockerfile, a missing
+    # runtime file or a migration that fails on real Postgres fails the PR, not the deploy.
+    name: API image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: devtrack
+          POSTGRES_PASSWORD: devtrack
+          POSTGRES_DB: devtrack
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U devtrack"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://devtrack:devtrack@localhost:5432/devtrack
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          tags: devtrack-api:ci
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Migrate (Railway's pre-deploy command), twice
+        run: |
+          docker run --rm --network host -e DATABASE_URL devtrack-api:ci node /app/packages/database/dist/migrate.js
+          docker run --rm --network host -e DATABASE_URL devtrack-api:ci node /app/packages/database/dist/migrate.js
+
+      - name: Start and check health and the socket endpoint
+        run: |
+          docker run -d --name api --network host -e DATABASE_URL -e NODE_ENV=development \
+            -e WEB_ORIGIN=http://localhost:3000 -e PORT=4000 devtrack-api:ci
+          for i in $(seq 1 30); do
+            curl -fsS localhost:4000/api/v1/health && break
+            sleep 2
+          done
+          curl -fsS localhost:4000/api/v1/health
+          # Socket.IO answers a polling handshake with 400 (WebSocket only), not 404.
+          code=$(curl -s -o /dev/null -w '%{http_code}' "localhost:4000/api/v1/realtime/socket/?EIO=4&transport=polling")
+          test "$code" = 400 || { echo "::error::Socket endpoint answered $code"; exit 1; }
+
+      - name: Stops cleanly on SIGTERM
+        run: |
+          docker stop -t 20 api
+          test "$(docker inspect -f '{{.State.ExitCode}}' api)" = 0
+
+      - name: API logs
+        if: failure()
+        run: docker logs api || true
