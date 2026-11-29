@@ -41,5 +41,6 @@ import { WebhooksController } from './webhooks/webhooks.controller';
     GithubChatFeed,
     WebhookDeliveriesService,
   ],
+  exports: [PullRequestsService],
 })
 export class GithubModule {}

@@ -2,7 +2,7 @@
 
 import { TASK_PRIORITIES, TASK_STATUSES, type Milestone, type Task } from '@devtrack/types';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   AlertIcon,
@@ -35,7 +35,10 @@ import {
 import { api, ApiError } from '@/lib/api';
 import { useRealtimeRefresh } from '@/lib/realtime';
 import { clickFirst, useShortcuts } from '@/lib/shortcuts';
+import { readCache } from '@/lib/api-cache';
 import { useApiQuery } from '@/lib/use-api-query';
+import { parseTimelineFilter } from '../collaboration/timeline-items';
+import { taskPageLoader, taskPaths } from './task-page';
 import { useSession } from '../session/session-context';
 import { formatDate, MILESTONE_STAGE_LABEL, PRIORITY_LABEL, TASK_STATUS_LABEL } from './labels';
 import { TaskTimeline } from '../collaboration/task-timeline';
@@ -54,7 +57,16 @@ import { useTaskTimer } from './task-timer';
 
 export function TaskDetail() {
   const { taskId } = useParams<{ taskId: string }>();
-  const query = useApiQuery<{ task: Task }>(`/tasks/${taskId}`);
+  const { project } = useProject();
+  const searchParams = useSearchParams();
+  const taskPath = taskPaths.task(taskId);
+  // First visit: the task and every section in one request (decision 0034). A task already in
+  // the cache shows at once and its sections refresh themselves, as before.
+  const query = useApiQuery<{ task: Task }>(taskPath, {
+    load: readCache(taskPath)
+      ? undefined
+      : taskPageLoader(taskId, project, parseTimelineFilter(searchParams.get('activity'))),
+  });
   const { saved: savedTime } = useTaskTimer();
   const reloadTask = query.reload;
   useEffect(() => {
@@ -62,7 +74,6 @@ export function TaskDetail() {
   }, [savedTime, taskId, reloadTask]);
   // Live updates (M7): refetch when this task changes elsewhere.
   useRealtimeRefresh((e) => e.type.startsWith('task.') && e.entity.id === taskId, query.reload);
-  const { project } = useProject();
   // Bumped after comments/edits so the History list re-fetches.
   const [history, setHistory] = useState(0);
   const bumpHistory = () => setHistory((h) => h + 1);
@@ -169,7 +180,7 @@ function TaskEditor({
     form.priority !== task.priority ||
     form.dueDate !== (task.dueDate ?? '') ||
     form.milestoneId !== (task.milestoneId ?? '');
-  const milestonesQuery = useApiQuery<Milestone[]>(`/projects/${project.id}/milestones`);
+  const milestonesQuery = useApiQuery<Milestone[]>(taskPaths.milestones(project.id));
   const milestonesLoaded = milestonesQuery.data !== undefined;
   const milestones = milestonesQuery.data ?? [];
   const milestoneName = milestones.find((m) => m.id === form.milestoneId)?.name;

@@ -7,6 +7,7 @@ import { Button, IconButton, SegmentedControl, Skeleton, StatusDot } from '@/com
 import { api, ApiError } from '@/lib/api';
 import { useRealtimeRefresh } from '@/lib/realtime';
 import { useApiQuery } from '@/lib/use-api-query';
+import { taskPaths } from './task-page';
 import { useProject } from './project-context';
 import { TASK_STATUS_LABEL } from './labels';
 import { TaskLink } from '@/components/task-link';
@@ -24,7 +25,7 @@ const GROUPS: { kind: TaskRelationKind; title: string }[] = [
 export function TaskRelations({ taskId, onChanged }: { taskId: string; onChanged: () => void }) {
   const { project, readOnly } = useProject();
   const headingId = useId();
-  const path = `/tasks/${taskId}/relations`;
+  const path = taskPaths.relations(taskId);
   const query = useApiQuery<{ relations: RelatedTask[] }>(path);
   useRealtimeRefresh(
     (e) => e.type === 'task.updated' && e.payload.taskId === taskId && 'relation' in e.payload,

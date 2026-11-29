@@ -4,6 +4,7 @@
 //
 //   k6 run loadtest/k6/api.js                         smoke (2 VUs, 30 s)
 //   k6 run -e PROFILE=load -e VUS=50 loadtest/k6/api.js
+//   k6 run -e TASK_PAGE=sections ...   open tasks the way the page did before decision 0034
 import http from 'k6/http';
 import { check, group, sleep } from 'k6';
 import { API, currentUser, headersFor, login, pick, stagesFor } from './lib.js';
@@ -74,20 +75,25 @@ export default function () {
 
   const task = pick(user.taskIds);
   group('open task', () => {
-    // As the task page does: the task first, then every section in parallel.
-    get(`/tasks/${task}`, '/tasks/:id', headers);
-    getAll(headers, [
-      [`/tasks/${task}/timeline?kind=all&limit=50`, '/tasks/:id/timeline'],
-      [`/tasks/${task}/checklist`, '/tasks/:id/checklist'],
-      [`/tasks/${task}/relations`, '/tasks/:id/relations'],
-      [`/tasks/${task}/attachments`, '/tasks/:id/attachments'],
-      [`/tasks/${task}/time-entries`, '/tasks/:id/time-entries'],
-      [`/tasks/${task}/time-in-status`, '/tasks/:id/time-in-status'],
-      [`/tasks/${task}/done-prompts`, '/tasks/:id/done-prompts'],
-      [`/tasks/${task}/pull-requests`, '/tasks/:id/pull-requests'],
-      [`/projects/${project}/milestones`, '/projects/:id/milestones'],
-      [`/workspaces/${ws}/labels`, '/workspaces/:id/labels'],
-    ]);
+    if (__ENV.TASK_PAGE === 'sections') {
+      // The page before decision 0034: the task first, then every section in parallel.
+      get(`/tasks/${task}`, '/tasks/:id', headers);
+      getAll(headers, [
+        [`/tasks/${task}/timeline?kind=all&limit=50`, '/tasks/:id/timeline'],
+        [`/tasks/${task}/checklist`, '/tasks/:id/checklist'],
+        [`/tasks/${task}/relations`, '/tasks/:id/relations'],
+        [`/tasks/${task}/attachments`, '/tasks/:id/attachments'],
+        [`/tasks/${task}/time-entries`, '/tasks/:id/time-entries'],
+        [`/tasks/${task}/time-in-status`, '/tasks/:id/time-in-status'],
+        [`/tasks/${task}/done-prompts`, '/tasks/:id/done-prompts'],
+        [`/tasks/${task}/pull-requests`, '/tasks/:id/pull-requests'],
+        [`/projects/${project}/milestones`, '/projects/:id/milestones'],
+        [`/workspaces/${ws}/labels`, '/workspaces/:id/labels'],
+      ]);
+    } else {
+      // As the task page loads now (decision 0034): the task and every section at once.
+      get(`/tasks/${task}/page?timeline=all`, '/tasks/:id/page', headers);
+    }
   });
   sleep(1 + Math.random() * 2);
 

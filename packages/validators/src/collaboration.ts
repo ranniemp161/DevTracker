@@ -69,3 +69,9 @@ export const listTimelineQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 export type ListTimelineQuery = z.infer<typeof listTimelineQuerySchema>;
+
+/** GET /tasks/:id/page (decision 0034): which timeline the page opens on. */
+export const taskPageQuerySchema = z.object({
+  timeline: z.enum(['all', 'comments']).default('all'),
+});
+export type TaskPageQuery = z.infer<typeof taskPageQuerySchema>;

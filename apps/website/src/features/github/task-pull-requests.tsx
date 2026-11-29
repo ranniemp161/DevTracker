@@ -13,6 +13,7 @@ import { api, apiPage, ApiError } from '@/lib/api';
 import { useRealtimeRefresh } from '@/lib/realtime';
 import { ChecksBadge } from './checks-badge';
 import { useApiQuery } from '@/lib/use-api-query';
+import { taskPaths } from '../projects/task-page';
 import { useProject } from '../projects/project-context';
 import { rowMenuTrigger } from '../projects/property-styles';
 import { ChevronRightIcon, MoreIcon } from '@/components/icons';
@@ -39,7 +40,7 @@ export function TaskPullRequests({
   onChange?: () => void;
 }) {
   const { readOnly } = useProject();
-  const linked = useApiQuery<LinkedPullRequest[]>(`/tasks/${task.id}/pull-requests`);
+  const linked = useApiQuery<LinkedPullRequest[]>(taskPaths.pullRequests(task.id));
   // Live updates (M7): links made elsewhere (e.g. automatically) and PR state changes.
   useRealtimeRefresh(
     (e) =>

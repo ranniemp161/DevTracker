@@ -9,6 +9,7 @@ import { Avatar, Button, PanelSection, Skeleton } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useRealtimeRefresh } from '@/lib/realtime';
 import { useApiQuery } from '@/lib/use-api-query';
+import { taskPaths } from './task-page';
 import { formatDate, formatMinutes } from './labels';
 import { useProject } from './project-context';
 import { rowMenuTrigger } from './property-styles';
@@ -22,7 +23,7 @@ const field =
  */
 export function TaskTimeEntries({ task, onChanged }: { task: Task; onChanged: () => void }) {
   const { readOnly } = useProject();
-  const query = useApiQuery<{ entries: TimeEntry[] }>(`/tasks/${task.id}/time-entries`);
+  const query = useApiQuery<{ entries: TimeEntry[] }>(taskPaths.timeEntries(task.id));
   const { saved } = useTaskTimer();
   const reloadEntries = query.reload;
   useEffect(() => {

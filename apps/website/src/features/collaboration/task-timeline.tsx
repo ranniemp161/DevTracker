@@ -2,7 +2,7 @@
 
 import type { Comment, Task, TimelineItem } from '@devtrack/types';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Alert, Avatar, Button, SegmentedControl } from '@/components/ui';
 import { MoreIcon } from '@/components/icons';
 import { Markdown } from '@/components/markdown';
@@ -11,6 +11,7 @@ import { rowMenuTrigger } from '../projects/property-styles';
 import { api, apiPage, ApiError } from '@/lib/api';
 import { useRealtimeRefresh } from '@/lib/realtime';
 import { useProject } from '../projects/project-context';
+import { takePrefetchedTimeline, taskPaths } from '../projects/task-page';
 import { useSession } from '../session/session-context';
 import { actorLabel, describeActivity, timeAgo } from './describe-activity';
 import { appendTimeline, parseTimelineFilter, type TimelineFilter } from './timeline-items';
@@ -48,8 +49,12 @@ export function TaskTimeline({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const filter = parseTimelineFilter(searchParams.get('activity'));
-  const [items, setItems] = useState<TimelineItem[] | null>(null);
-  const [cursor, setCursor] = useState<string | null>(null);
+  const base = taskPaths.timeline(task.id, filter);
+  // The task page request may have brought the first page (decision 0034): start from it.
+  const [prefetched] = useState(() => takePrefetchedTimeline(base));
+  const skipFirstLoad = useRef(prefetched !== undefined);
+  const [items, setItems] = useState<TimelineItem[] | null>(prefetched?.items ?? null);
+  const [cursor, setCursor] = useState<string | null>(prefetched?.nextCursor ?? null);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [posting, setPosting] = useState(false);
@@ -63,8 +68,11 @@ export function TaskTimeline({
     () => setVersion((v) => v + 1),
   );
 
-  const base = `/tasks/${task.id}/timeline?kind=${filter}&limit=50`;
   useEffect(() => {
+    if (skipFirstLoad.current) {
+      skipFirstLoad.current = false;
+      return;
+    }
     let cancelled = false;
     apiPage<TimelineItem>(base).then(
       (page) => {
