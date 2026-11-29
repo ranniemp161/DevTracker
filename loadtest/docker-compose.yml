@@ -1,0 +1,47 @@
+# Local stand-ins for Neon, Upstash and Cloudflare R2. Started by `pnpm loadtest:up`.
+# Ports are bound to 127.0.0.1 only, and volumes are named so `pnpm loadtest:reset` can wipe them.
+name: devtrack-loadtest
+
+services:
+  postgres:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_USER: devtrack
+      POSTGRES_PASSWORD: devtrack
+      POSTGRES_DB: devtrack
+    # Neon's pooler allows far more; this keeps the API's own pool (5 per process) the limit.
+    command: ['postgres', '-c', 'max_connections=200']
+    ports: ['127.0.0.1:55432:5432']
+    volumes: ['postgres:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U devtrack -d devtrack']
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7.4-alpine
+    ports: ['127.0.0.1:56379:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      retries: 30
+
+  # S3-compatible object storage in place of R2 (Garage, https://garagehq.deuxfleurs.fr).
+  garage:
+    image: dxflrs/garage:v2.1.0
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?start the stack with loadtest/cli.mjs}
+    ports: ['127.0.0.1:3900:3900']
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+    healthcheck:
+      test: ['CMD', '/garage', 'status']
+      interval: 2s
+      retries: 30
+
+volumes:
+  postgres:
+  garage-meta:
+  garage-data:
